@@ -216,14 +216,22 @@ function download(name, text, type) {
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
+// Export pour Anki : une ligne par fiche, colonnes dans l'ordre des champs du type de note.
+// Les en-têtes « # » indiquent à Anki le type de note et le paquet : l'import range tout seul.
+const ANKI = { notetype: 'Kanji', deck: 'KanjiMnemo', fields: ['Kanji', 'Sens', 'Lectures', 'Exemple', 'Mnémonique'] };
 $('#btn-anki').addEventListener('click', () => {
+  const html = (s) => String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\t/g, ' ').replace(/\r?\n/g, '<br>');
   const rows = store.listNotes().filter((n) => byChar.has(n.c)).map((n) => {
     const e = entries[byChar.get(n.c)];
-    const clean = (s) => String(s || '').replace(/[\t\r\n]+/g, ' ');
-    return [e.c, (e.fr?.length ? e.fr : e.en || []).join(', '), (e.on || []).join('、'), (e.kun || []).join('、'),
-      (e.p || []).map((p) => p[0]).join(' + '), clean(n.m)].join('\t');
+    const lectures = [
+      e.on?.length ? `On : ${e.on.join('、')}` : '',
+      e.kun?.length ? `Kun : ${e.kun.map((r) => r.replace(/\./g, '·')).join('、')}` : '',
+    ].filter(Boolean).map(html).join('<br>');
+    // « Exemple » reste vide : l'appli n'a pas encore de mots d'exemple
+    return [html(e.c), html((e.fr?.length ? e.fr : e.en || []).join(', ')), lectures, '', html(n.m)].join('\t');
   });
-  download('tegaki-anki.txt', '#separator:tab\n#html:false\n' + rows.join('\n') + '\n', 'text/tab-separated-values');
+  const head = ['#separator:tab', '#html:true', `#notetype:${ANKI.notetype}`, `#deck:${ANKI.deck}`, '#columns:' + ANKI.fields.join('\t')];
+  download('tegaki-anki.txt', head.join('\n') + '\n' + rows.join('\n') + '\n', 'text/tab-separated-values');
 });
 $('#btn-backup').addEventListener('click', () => download('tegaki-sauvegarde.json', store.exportBackup(), 'application/json'));
 $('#file-import').addEventListener('change', async (e) => {

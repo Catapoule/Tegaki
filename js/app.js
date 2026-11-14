@@ -218,7 +218,7 @@ function download(name, text, type) {
 }
 // Export pour Anki : une ligne par fiche, colonnes dans l'ordre des champs du type de note.
 // Les en-têtes « # » indiquent à Anki le type de note et le paquet : l'import range tout seul.
-const ANKI = { notetype: 'Kanji', deck: 'KanjiMnemo', fields: ['Kanji', 'Sens', 'Lectures', 'Exemple', 'Mnémonique'] };
+const ANKI = { notetype: 'Kanji', deck: 'Japonais::KanjiMnemo', fields: ['Kanji', 'Sens', 'Lectures', 'Exemple', 'Mnémonique'] };
 $('#btn-anki').addEventListener('click', () => {
   const html = (s) => String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\t/g, ' ').replace(/\r?\n/g, '<br>');
   const rows = store.listNotes().filter((n) => byChar.has(n.c)).map((n) => {

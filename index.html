@@ -63,6 +63,10 @@
 
       <section id="view-mine" class="view" role="tabpanel" aria-labelledby="tab-mine" hidden>
         <div class="mine-head">
+          <div class="sync-line">
+            <p class="count" id="sync-status" role="status" aria-live="polite"></p>
+            <button class="btn" id="btn-sync">Synchroniser</button>
+          </div>
           <p class="count" id="mine-count"></p>
           <div class="mine-actions">
             <button class="btn" id="btn-anki">Export Anki (TSV)</button>
@@ -72,7 +76,7 @@
           </div>
         </div>
         <ul class="rows" id="mine-results"></ul>
-        <p class="tip">Tes histoires et favoris sont gardés dans ce navigateur, sur cet appareil. Fais une sauvegarde JSON de temps en temps pour les transférer ou les protéger.</p>
+        <p class="tip">Tes histoires et favoris sont gardés dans ce navigateur. Active la synchronisation (roue dentée) pour les retrouver à l'identique sur tous tes appareils. La sauvegarde JSON reste possible en complément.</p>
       </section>
     </main>
 
@@ -89,6 +93,28 @@
       <input class="input" id="set-key" type="password" autocomplete="off" placeholder="sk-ant-…">
       <label class="field-label" for="set-model">Modèle</label>
       <input class="input" id="set-model" type="text" autocomplete="off" spellcheck="false" placeholder="claude-haiku-5-5">
+      <hr class="sep">
+      <h3 class="dlg-sub">Synchronisation GitHub</h3>
+      <p class="muted small">Garde tes histoires et favoris identiques sur tous tes appareils, dans un dépôt GitHub privé à toi.</p>
+      <details class="how">
+        <summary>Comment la mettre en place</summary>
+        <ol>
+          <li>Sur github.com : <b>New repository</b>, nom <code>tegaki-data</code>, visibilité <b>Private</b>, coche <b>Add a README file</b>, puis Create.</li>
+          <li>Ton profil, <b>Settings</b>, <b>Developer settings</b>, <b>Personal access tokens</b>, <b>Fine-grained tokens</b>, <b>Generate new token</b>.</li>
+          <li>Repository access : <b>Only select repositories</b>, choisis <code>tegaki-data</code>. Permissions, Repository permissions : <b>Contents</b> en <b>Read and write</b>. Génère et copie le jeton (<code>github_pat_…</code>).</li>
+          <li>Colle ci-dessous le dépôt (<code>ton-compte/tegaki-data</code>) et le jeton. Répète sur chaque appareil avec les mêmes valeurs.</li>
+        </ol>
+      </details>
+      <label class="field-label" for="set-repo">Dépôt privé</label>
+      <input class="input" id="set-repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ton-compte/tegaki-data">
+      <label class="field-label" for="set-gh">Jeton GitHub</label>
+      <input class="input" id="set-gh" type="password" autocomplete="off" placeholder="github_pat_…">
+      <label class="field-label" for="set-path">Fichier dans le dépôt</label>
+      <input class="input" id="set-path" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="tegaki-notes.json">
+      <div class="sync-test">
+        <button class="btn" type="button" id="btn-sync-test">Enregistrer et synchroniser</button>
+        <span class="count" id="dlg-sync-status" role="status" aria-live="polite"></span>
+      </div>
       <div class="dialog-actions">
         <button class="btn" value="cancel" formnovalidate>Fermer</button>
         <button class="btn btn-primary" id="btn-save-settings" value="ok">Enregistrer</button>

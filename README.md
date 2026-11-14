@@ -30,7 +30,17 @@ Pour publier une nouvelle version, change le numéro `CACHE` dans `sw.js` (`tega
 - **Composants** : décomposition tirée de la structure de KanjiVG, chaque composant ouvre sa propre fiche.
 - **Mnémonique** : une ligne de « recette » (`語 = 言 (dire) + 吾 (moi)`), un champ libre enregistré sur l'appareil, et un bouton « Proposer avec Claude ».
 - **Chercher** : par sens (français ou anglais), par lecture en kana, ou en collant un kanji.
-- **Mes kanjis** : favoris et histoires, export Anki (TSV avec en-têtes `#separator:tab`), sauvegarde et import JSON.
+- **Mes kanjis** : favoris et histoires, synchronisation GitHub, export Anki (TSV avec en-têtes `#separator:tab`), sauvegarde et import JSON.
+
+## Synchronisation entre appareils (dépôt GitHub privé)
+
+Les histoires et favoris peuvent être synchronisés automatiquement entre tous tes appareils via un fichier JSON dans un dépôt GitHub **privé** à toi.
+
+1. Crée un dépôt privé `tegaki-data` avec un README.
+2. Crée un jeton *fine-grained* limité à ce seul dépôt, permission **Contents : Read and write**.
+3. Dans l'appli, roue dentée : colle `ton-compte/tegaki-data` et le jeton, puis « Enregistrer et synchroniser ». Même chose sur chaque appareil.
+
+Fonctionnement : envoi 5 secondes après une modification, lecture à l'ouverture et au retour sur l'appli, reprise au retour du réseau. La fusion se fait fiche par fiche, la modification la plus récente gagne ; une suppression se propage aussi. L'historique de chaque version est conservé par Git. Le jeton reste sur l'appareil et n'entre pas dans les sauvegardes JSON. Si le fichier distant est invalide, l'appli refuse de l'écraser. Limite : la comparaison se fait sur l'heure de chaque appareil ; une horloge très décalée peut faire perdre une modification récente.
 
 ## Génération avec Claude
 
@@ -52,6 +62,7 @@ python3 tools/make_icons.py kanjivg/kanji/05b57.svg icons
 python3 tools/build_data.py ... --dense dense.json          # échantillon de tracés denses
 node tests/eval.mjs dense.json moyen 400 [aucun|ordre|manque|fusion|coupe]
 python3 tests/e2e.py dense.json captures/                    # serveur sur :8765 requis, Playwright
+python3 tests/sync_e2e.py                                    # synchronisation, avec un faux serveur GitHub
 ```
 
 `eval.mjs` bruite des tracés KanjiVG (échelle, rotation, ondulation, trait mal placé, erreurs d'ordre ou de fusion). Sur 400 kanji : bon kanji en première position dans 92 à 100 % des cas selon le scénario, dans les 5 premiers dans 99 à 100 %. Ce sont des tracés simulés, plus propres que de la vraie écriture : les chiffres sur un doigt ou un stylet seront moins bons.

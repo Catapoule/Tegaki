@@ -1,6 +1,7 @@
 import { Recognizer, K, BOX } from './recognizer.js';
 import * as store from './store.js';
 import { proposeMnemonic } from './claude.js';
+import * as sync from './sync.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -413,18 +414,56 @@ function playStrokes(i, animate) {
 /* ------------------------------------------------------------------ réglages */
 
 const dlg = $('#dlg-settings');
+const saveSettingsFromForm = () => store.setSettings({
+  key: $('#set-key').value.trim(),
+  model: $('#set-model').value.trim() || 'claude-haiku-5-5',
+  ghRepo: $('#set-repo').value.trim(),
+  ghToken: $('#set-gh').value.trim(),
+  ghPath: $('#set-path').value.trim() || 'tegaki-notes.json',
+});
 $('#btn-settings').addEventListener('click', () => {
-  const s = store.getSettings(); $('#set-key').value = s.key || ''; $('#set-model').value = s.model || '';
+  const s = store.getSettings();
+  $('#set-key').value = s.key || ''; $('#set-model').value = s.model || '';
+  $('#set-repo').value = s.ghRepo || ''; $('#set-gh').value = s.ghToken || ''; $('#set-path').value = s.ghPath || '';
   dlg.showModal();
 });
 $('#form-settings').addEventListener('submit', (e) => {
-  if (e.submitter?.value === 'ok') store.setSettings({ key: $('#set-key').value.trim(), model: $('#set-model').value.trim() || 'claude-haiku-5-5' });
+  if (e.submitter?.value === 'ok') { saveSettingsFromForm(); if (sync.isConfigured()) sync.syncNow(); }
+});
+$('#btn-sync-test').addEventListener('click', () => { saveSettingsFromForm(); sync.syncNow(); });
+$('#btn-sync').addEventListener('click', () => { if (sync.isConfigured()) sync.syncNow(); else $('#btn-settings').click(); });
+
+/* ------------------------------------------------------------------ synchronisation */
+
+const hhmm = (t) => new Date(t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function syncLabel(s) {
+  if (s.status === 'off') return 'Synchronisation non configurée (roue dentée, en haut à droite).';
+  if (s.status === 'syncing') return 'Synchronisation…';
+  if (s.status === 'ok') return `Synchronisé à ${hhmm(s.at)}`;
+  return s.message || '';
+}
+// Après un échange, des fiches ont pu arriver d'un autre appareil : on rafraîchit ce qui est affiché.
+function refreshAfterSync() {
+  renderMine(); renderSearch();
+  if (current < 0) return;
+  const n = store.getNote(entries[current].c), ta = $('#d-mnemo'), fav = $('#d-fav');
+  if (ta && document.activeElement !== ta && ta.value !== n.m) ta.value = n.m;   // jamais pendant que tu écris
+  if (fav) fav.setAttribute('aria-pressed', String(n.fav));
+}
+sync.onStatus((s) => {
+  for (const id of ['sync-status', 'dlg-sync-status']) {
+    const el = $('#' + id); if (!el) continue;
+    el.textContent = syncLabel(s); el.classList.toggle('err', s.status === 'error');
+  }
+  $('#btn-sync').disabled = s.status === 'syncing';
+  if (s.status === 'ok' && s.changed) refreshAfterSync();
 });
 
 /* ------------------------------------------------------------------ démarrage */
 
 async function boot() {
   $('#pad-empty').hidden = false;
+  sync.start();
   try {
     await loadData();
     setStatus('Prêt');

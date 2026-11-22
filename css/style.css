@@ -230,3 +230,26 @@ button, input, textarea { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .detail, .detail.open { transition: none; }
 }
+
+
+/* Audio et exemples */
+.d-glyph-wrap { display: grid; justify-items: center; gap: 6px; }
+.listen, .say-round { flex: none; display: inline-grid; place-items: center; border: 1px solid var(--line); background: var(--accent-soft); color: var(--accent); border-radius: 50%; cursor: pointer; }
+.listen { width: 44px; height: 44px; }
+.say-round { width: 40px; height: 40px; }
+.listen svg, .say-round svg, .say svg { width: 20px; height: 20px; }
+.listen:hover, .say-round:hover, .say:hover { border-color: var(--accent); }
+.say-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.say { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 12px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; cursor: pointer; font-family: var(--font-kana); }
+.say svg { width: 16px; height: 16px; color: var(--accent); }
+.words { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.word { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "kanji say" "read say" "gloss say"; align-items: center; column-gap: 12px; padding: 8px 10px 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.word .w-kanji { grid-area: kanji; font-family: var(--font-kanji); font-size: 1.5rem; line-height: 1.25; }
+.word .w-read { grid-area: read; font-family: var(--font-kana); font-size: .85rem; color: var(--muted); }
+.word .w-gloss { grid-area: gloss; font-size: .9rem; overflow-wrap: anywhere; }
+.word .say-round { grid-area: say; }
+.sentence { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; margin-top: 8px; padding: 10px 10px 10px 14px; border-radius: 12px; background: var(--accent-soft); }
+.s-ja { font-family: var(--font-kanji); font-size: 1.25rem; line-height: 1.45; overflow-wrap: anywhere; }
+.s-kana { font-family: var(--font-kana); font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.s-fr { margin-top: 4px; font-size: .95rem; overflow-wrap: anywhere; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(440px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: .9rem; box-shadow: var(--shadow); }

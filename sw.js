@@ -1,8 +1,8 @@
 // Service worker : l'appli et ses données restent disponibles hors ligne.
 // Stratégie : réponse immédiate depuis le cache, mise à jour en arrière-plan (au prochain lancement).
-const CACHE = 'tegaki-v5';
+const CACHE = 'tegaki-v6';
 const SHELL = [
-  './', 'index.html', 'css/style.css', 'js/app.js', 'js/recognizer.js', 'js/store.js', 'js/claude.js', 'js/sync.js',
+  './', 'index.html', 'css/style.css', 'js/app.js', 'js/recognizer.js', 'js/store.js', 'js/claude.js', 'js/sync.js', 'js/speech.js', 'data/words.json',
   'data/kanji.json', 'data/strokes.bin', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];

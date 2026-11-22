@@ -80,3 +80,9 @@ python3 tests/sync_e2e.py                                    # synchronisation, 
 - Tracés : [KanjiVG](https://kanjivg.tagaini.net) © Ulrich Apel, CC BY-SA 3.0.
 - Sens, lectures, niveaux : [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) © EDRDG, CC BY-SA 4.0 (via le paquet `jamdict-data`).
 - `data/` est une œuvre dérivée de ces deux sources et reste donc sous CC BY-SA ; le code (`js/`, `css/`, `tools/`, `tests/`) est libre pour ton usage.
+
+## Audio et exemples
+
+- **Audio** : bouton haut-parleur sur la fiche (lecture principale on puis kun), sur chaque lecture et sur chaque mot. Utilise la synthèse vocale de l'appareil (Web Speech API) : il faut une voix japonaise installée (Windows : Paramètres > Heure et langue > Langue et région ; iPhone/iPad : Réglages > Accessibilité > Contenu énoncé > Voix > Japonais). Les kana sont lus, pas les kanji, pour éviter une mauvaise lecture.
+- **Mots d'exemple** : jusqu'à 3 mots courants par kanji (`data/words.json`), tirés de JMdict (© EDRDG, CC BY-SA 4.0). Sens en anglais uniquement : la base JMdict utilisée n'a pas de français. Régénérer : `python tools/build_words.py --jamdict <jamdict.db>`.
+- **Phrase d'exemple** : bouton « Phrase d'exemple avec Claude » (clé d'API requise). Résultat japonais, kana, français, conservé sur l'appareil (non synchronisé) et ajouté au champ Exemple de l'export Anki.

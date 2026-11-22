@@ -1,7 +1,8 @@
 import { Recognizer, K, BOX } from './recognizer.js';
 import * as store from './store.js';
-import { proposeMnemonic } from './claude.js';
+import { proposeMnemonic, proposeSentence } from './claude.js';
 import * as sync from './sync.js';
+import * as speech from './speech.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -13,6 +14,7 @@ let entries = [];           // fiches (kanji.json)
 let rec = null;             // Recognizer
 const byChar = new Map();   // "語" -> indice
 let current = -1;           // fiche ouverte
+let WORDS = null;           // mots d'exemple (words.json), chargés en arrière-plan
 
 /* ------------------------------------------------------------------ données */
 
@@ -25,6 +27,8 @@ async function loadData() {
   entries = meta.kanji;
   entries.forEach((e, i) => byChar.set(e.c, i));
   rec = new Recognizer(entries, buf);
+  // Les mots d'exemple ne bloquent pas le démarrage : la fiche les affiche dès qu'ils arrivent.
+  fetch('data/words.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((w) => { WORDS = w; if (current >= 0) renderWords(); });
 }
 
 const gloss = (e, n = 3) => (e.fr?.length ? e.fr : e.en || []).slice(0, n).join(', ');
@@ -227,8 +231,11 @@ $('#btn-anki').addEventListener('click', () => {
       e.on?.length ? `On : ${e.on.join('、')}` : '',
       e.kun?.length ? `Kun : ${e.kun.map((r) => r.replace(/\./g, '·')).join('、')}` : '',
     ].filter(Boolean).map(html).join('<br>');
-    // « Exemple » reste vide : l'appli n'a pas encore de mots d'exemple
-    return [html(e.c), html((e.fr?.length ? e.fr : e.en || []).join(', ')), lectures, '', html(n.m)].join('\t');
+    // « Exemple » : deux mots courants (sens en anglais) et, s'il a été généré sur cet appareil, la phrase d'exemple
+    const mots = (WORDS?.[e.c] || []).slice(0, 2).map(([w, r, g]) => `${html(w)} (${html(r)}) : ${html(g)}`).join('<br>');
+    const ph = store.getExample(e.c);
+    const exemple = [mots, ph ? [ph.ja, ph.kana, ph.fr].map(html).join('<br>') : ''].filter(Boolean).join('<br><br>');
+    return [html(e.c), html((e.fr?.length ? e.fr : e.en || []).join(', ')), lectures, exemple, html(n.m)].join('\t');
   });
   const head = ['#separator:tab', '#html:true', `#notetype:${ANKI.notetype}`, `#deck:${ANKI.deck}`, '#columns:' + ANKI.fields.join('\t')];
   download('tegaki-anki.txt', head.join('\n') + '\n' + rows.join('\n') + '\n', 'text/tab-separated-values');
@@ -260,7 +267,9 @@ function openDetail(i, push = true) {
   if (e.g) chips.push(e.g <= 6 ? `Jōyō, ${e.g}ᵉ année` : 'Jōyō (collège+)');
   if (e.j) chips.push(`JLPT (ancien niveau ${e.j})`);
   if (e.f) chips.push(`fréquence n° ${e.f}`);
-  const fmt = (arr) => arr.map((r) => esc(r.replace('.', '·'))).join('　');
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Zm11 .5a3.5 3.5 0 0 1 0 4m2.2-6.2a6.5 6.5 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const fmt = (arr) => arr.map((r) => `<button class="say" data-say="${esc(speech.toKana(r))}" aria-label="Écouter ${esc(speech.toKana(r))}"><span>${esc(r.replace(/\./g, '·'))}</span>${ICON}</button>`).join('');
+  const canSpeak = !!(e.on?.length || e.kun?.length);
   const recipe = parts.length
     ? `<p class="recipe"><b lang="ja">${esc(e.c)}</b> = ${parts.map((p) => `<b lang="ja">${esc(p.glyph)}</b>${p.gloss ? ' (' + esc(p.gloss) + ')' : ''}`).join(' + ')}</p>`
     : `<p class="recipe muted">Kanji simple, sans composant : cherche le dessin ou le geste qu'il représente.</p>`;
@@ -274,13 +283,16 @@ function openDetail(i, push = true) {
       </button>
     </div>
     <div class="d-hero">
-      <div class="d-glyph" lang="ja">${esc(e.c)}</div>
+      <div class="d-glyph-wrap">
+        <div class="d-glyph" lang="ja">${esc(e.c)}</div>
+        ${canSpeak ? `<button class="listen" id="d-listen" aria-label="Écouter la lecture du kanji" title="Écouter">${ICON}</button>` : ''}
+      </div>
       <div class="d-meanings">${meanings}</div>
     </div>
     <div class="d-section">
       <dl class="readings" lang="ja">
-        ${e.on?.length ? `<dt>On</dt><dd>${fmt(e.on)}</dd>` : ''}
-        ${e.kun?.length ? `<dt>Kun</dt><dd>${fmt(e.kun)}</dd>` : ''}
+        ${e.on?.length ? `<dt>On</dt><dd class="say-list">${fmt(e.on)}</dd>` : ''}
+        ${e.kun?.length ? `<dt>Kun</dt><dd class="say-list">${fmt(e.kun)}</dd>` : ''}
       </dl>
       <div class="meta">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
     </div>
@@ -294,6 +306,15 @@ function openDetail(i, push = true) {
       ${parts.length ? `<div class="parts">${parts.map((p) => `<button class="part" data-c="${esc(p.base)}" ${p.known ? '' : 'disabled'}>
           <span class="part-glyph" lang="ja">${esc(p.glyph)}</span><span class="part-gloss">${esc(p.gloss || '—')}</span>
           ${p.glyph !== p.base ? `<span class="part-base">variante de ${esc(p.base)}</span>` : ''}</button>`).join('')}</div>` : '<p class="muted small" style="margin:0">Aucun.</p>'}
+    </div>
+    <div class="d-section">
+      <h3>Exemples <span class="badge" title="Les sens des mots viennent de JMdict, en anglais">EN</span></h3>
+      <div id="d-words"></div>
+      <div id="d-sentence"></div>
+      <div class="mnemo-actions">
+        <button class="btn" id="d-sent-gen">${store.getExample(e.c) ? 'Autre phrase avec Claude' : 'Phrase d\'exemple avec Claude'}</button>
+        <span class="mnemo-note" id="d-sent-note" role="status" aria-live="polite"></span>
+      </div>
     </div>
     <div class="d-section">
       <h3>Mnémonique</h3>
@@ -311,6 +332,7 @@ function openDetail(i, push = true) {
     detail.classList.add('open');
   }
   playStrokes(i, false);
+  renderWords(); renderSentence();
 }
 
 function closeDetail() {
@@ -334,6 +356,9 @@ inner.addEventListener('click', async (ev) => {
     store.setNote(e.c, { fav }); t.setAttribute('aria-pressed', String(fav));
   } else if (t.classList.contains('part')) openDetail(byChar.get(t.dataset.c), false);
   else if (t.id === 'd-gen') generate(t);
+  else if (t.id === 'd-sent-gen') genSentence(t);
+  else if (t.id === 'd-listen') say([e.on?.[0], e.kun?.[0]].filter(Boolean).map(speech.toKana));
+  else if (t.classList.contains('say') || t.classList.contains('say-round')) say(t.dataset.say);
 });
 
 let saveTimer = 0;
@@ -357,6 +382,61 @@ async function generate(btn) {
     if (entries[current] !== e) return;
     ta.value = text; store.setNote(e.c, { m: text });
     note.textContent = 'Proposition enregistrée, modifie-la à ta guise';
+  } catch (err) {
+    note.className = 'mnemo-note err'; note.textContent = err.message;
+  } finally { btn.disabled = false; }
+}
+
+/* ------------------------------------------------------------------ audio et exemples */
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('#toast'); if (!el) return;
+  el.textContent = msg; el.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 6000);
+}
+function say(texts) {
+  const r = speech.speak(texts);
+  if (r.ok || r.reason === 'empty') return;
+  toast(r.reason === 'novoice'
+    ? 'Aucune voix japonaise sur cet appareil. Windows : Paramètres, Heure et langue, Langue et région, ajoute le japonais. iPhone et iPad : Réglages, Accessibilité, Contenu énoncé, Voix, Japonais.'
+    : 'Ce navigateur ne sait pas lire à voix haute.');
+}
+
+function renderWords() {
+  const box = $('#d-words'); if (!box || current < 0) return;
+  const e = entries[current];
+  if (WORDS === null) { box.innerHTML = '<p class="muted small" style="margin:0">Chargement des mots…</p>'; return; }
+  const list = WORDS[e.c] || [];
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Zm11 .5a3.5 3.5 0 0 1 0 4m2.2-6.2a6.5 6.5 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  box.innerHTML = list.length
+    ? `<ul class="words">${list.map(([w, r, g]) => `<li class="word">
+        <span class="w-kanji" lang="ja">${esc(w)}</span>
+        <span class="w-read" lang="ja">${esc(r)}</span>
+        <span class="w-gloss">${esc(g)}</span>
+        <button class="say-round" data-say="${esc(r)}" aria-label="Écouter ${esc(w)}" title="Écouter">${ICON}</button></li>`).join('')}</ul>`
+    : '<p class="muted small" style="margin:0">Pas de mot courant trouvé pour ce kanji dans le dictionnaire.</p>';
+}
+
+function renderSentence() {
+  const box = $('#d-sentence'); if (!box || current < 0) return;
+  const ex = store.getExample(entries[current].c);
+  const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4Zm11 .5a3.5 3.5 0 0 1 0 4m2.2-6.2a6.5 6.5 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  box.innerHTML = ex
+    ? `<div class="sentence"><div class="s-text"><div class="s-ja" lang="ja">${esc(ex.ja)}</div><div class="s-kana" lang="ja">${esc(ex.kana)}</div><div class="s-fr">${esc(ex.fr)}</div></div>
+       <button class="say-round" data-say="${esc(ex.kana)}" aria-label="Écouter la phrase" title="Écouter">${ICON}</button></div>`
+    : '';
+}
+
+async function genSentence(btn) {
+  const e = entries[current], note = $('#d-sent-note'), s = store.getSettings();
+  if (!s.key) { note.className = 'mnemo-note err'; note.textContent = 'Ajoute ta clé d\'API dans les réglages (roue dentée).'; $('#dlg-settings').showModal(); return; }
+  btn.disabled = true; note.className = 'mnemo-note'; note.textContent = 'Claude écrit…';
+  try {
+    const ex = await proposeSentence(e, WORDS?.[e.c] || [], s);
+    if (entries[current] !== e) return;
+    store.setExample(e.c, ex); renderSentence();
+    btn.textContent = 'Autre phrase avec Claude'; note.textContent = '';
   } catch (err) {
     note.className = 'mnemo-note err'; note.textContent = err.message;
   } finally { btn.disabled = false; }

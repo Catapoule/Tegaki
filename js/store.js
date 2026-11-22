@@ -56,6 +56,12 @@ export function mergeNotes(incoming) {
   return changed;
 }
 
+// Phrases d'exemple générées par Claude : gardées sur l'appareil, non synchronisées.
+const EXAMPLES_KEY = 'tegaki:examples:v1';
+const examples = read(EXAMPLES_KEY, {});   // { "語": { ja, kana, fr } }
+export const getExample = (c) => examples[c] || null;
+export function setExample(c, v) { examples[c] = v; return write(EXAMPLES_KEY, examples); }
+
 export const getSettings = () => ({ ...settings });
 export function setSettings(patch) {
   settings = { ...settings, ...patch };

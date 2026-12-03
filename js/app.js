@@ -14,6 +14,7 @@ let entries = [];           // fiches (kanji.json)
 let rec = null;             // Recognizer
 const byChar = new Map();   // "語" -> indice
 let current = -1;           // fiche ouverte
+let RADS = null;            // radicaux (radicals.json), chargés en arrière-plan
 let WORDS = null;           // mots d'exemple (words.json), chargés en arrière-plan
 
 /* ------------------------------------------------------------------ données */
@@ -28,6 +29,7 @@ async function loadData() {
   entries.forEach((e, i) => byChar.set(e.c, i));
   rec = new Recognizer(entries, buf);
   // Les mots d'exemple ne bloquent pas le démarrage : la fiche les affiche dès qu'ils arrivent.
+  fetch('data/radicals.json').then((r) => (r.ok ? r.json() : null)).catch(() => null).then((r) => { RADS = r || { of: {}, rad: {} }; renderMine(); });
   fetch('data/words.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((w) => { WORDS = w; if (current >= 0) renderWords(); });
 }
 
@@ -206,13 +208,71 @@ $('#q').addEventListener('input', renderSearch);
 $('#search-results').addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) openDetail(Number(b.dataset.i)); });
 $('#mine-results').addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) openDetail(Number(b.dataset.i)); });
 
+/* « Mes kanjis » : filtre, regroupement (radical, traits, récents) et groupes repliables.
+   Purement visuel : l'export Anki et la sauvegarde lisent toujours toutes les fiches, quel que soit le filtre. */
+const UI_KEY = 'tegaki:mine-ui:v1';
+const ui = (() => { try { return { g: 'rad', fav: false, open: {}, ...JSON.parse(localStorage.getItem(UI_KEY)) }; } catch { return { g: 'rad', fav: false, open: {} }; } })();
+const saveUi = () => { try { localStorage.setItem(UI_KEY, JSON.stringify(ui)); } catch { /* préférence perdue, sans gravité */ } };
+const AUTO_OPEN = 24;   // en dessous, les groupes sont ouverts d'office
+
+function mineGroups(items) {
+  const m = new Map();
+  const add = (key, sort, head, n) => { if (!m.has(key)) m.set(key, { key, sort, head, items: [] }); m.get(key).items.push(n); };
+  for (const n of items) {
+    const e = entries[byChar.get(n.c)];
+    if (ui.g === 'rad') {
+      const num = RADS?.of[n.c], r = RADS?.rad[num];
+      if (r) add('r' + num, num, `<span class="g-glyph" lang="ja">${esc(r[0])}${r[2] ? `<small>${esc(r[2])}</small>` : ''}</span><span class="g-name">${esc(r[1])}</span>`, n);
+      else add('r0', 999, '<span class="g-name">Radical inconnu</span>', n);
+    } else if (ui.g === 'tr') add('t' + e.s, e.s, `<span class="g-name">${e.s} trait${e.s > 1 ? 's' : ''}</span>`, n);
+    else {   // récents : un groupe par mois
+      const d = new Date(n.t || 0), key = n.t ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}` : '0';
+      add('d' + key, -(n.t ? d.getFullYear() * 12 + d.getMonth() : 0), `<span class="g-name">${esc(n.t ? d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }) : 'Date inconnue')}</span>`, n);
+    }
+  }
+  const out = [...m.values()].sort((a, b) => a.sort - b.sort);
+  // dans un groupe : récents d'abord pour « récents », sinon moins de traits d'abord
+  for (const g of out) if (ui.g !== 'rec') g.items.sort((a, b) => entries[byChar.get(a.c)].s - entries[byChar.get(b.c)].s || (entries[byChar.get(a.c)].f || 99999) - (entries[byChar.get(b.c)].f || 99999));
+  return out;
+}
+
+const mineRow = (n) => rowHTML(byChar.get(n.c), (n.fav ? '★ ' : '') + (n.m ? '✎' : ''));
+
 function renderMine() {
   if (!rec) return;
-  const notes = store.listNotes().filter((n) => byChar.has(n.c));
-  $('#mine-count').textContent = notes.length ? `${notes.length} kanji enregistré${notes.length > 1 ? 's' : ''}` : 'Rien pour l\'instant. Ouvre une fiche, écris une histoire ou touche l\'étoile.';
-  $('#mine-results').innerHTML = notes.map((n) => rowHTML(byChar.get(n.c), (n.fav ? '★ ' : '') + (n.m ? '✎' : ''))).join('');
-  for (const id of ['btn-anki', 'btn-backup']) $('#' + id).disabled = !notes.length;
+  const all = store.listNotes().filter((n) => byChar.has(n.c));
+  const q = $('#mine-q').value.trim().toLowerCase();
+  const items = all.filter((n) => {
+    if (ui.fav && !n.fav) return false;
+    if (!q) return true;
+    const e = entries[byChar.get(n.c)];
+    return [e.c, ...(e.fr || []), ...(e.en || []), ...(e.on || []), ...(e.kun || []), n.m].join('\n').toLowerCase().includes(q);
+  });
+  const filtered = items.length !== all.length;
+  $('#mine-count').textContent = all.length
+    ? `${all.length} kanji enregistré${all.length > 1 ? 's' : ''}${filtered ? ` · ${items.length} affiché${items.length > 1 ? 's' : ''}` : ''}`
+    : 'Rien pour l\'instant. Ouvre une fiche, écris une histoire ou touche l\'étoile.';
+  for (const b of document.querySelectorAll('.seg-btn')) b.setAttribute('aria-pressed', String(b.dataset.g === ui.g));
+  $('#mine-fav').setAttribute('aria-pressed', String(ui.fav));
+  const box = $('#mine-results');
+  if (!items.length) box.innerHTML = all.length ? '<p class="muted small">Aucune fiche ne correspond à ce filtre.</p>' : '';
+  else if (ui.g === 'no' || (ui.g === 'rad' && RADS === null)) box.innerHTML = `<ul class="rows">${items.map(mineRow).join('')}</ul>`;
+  else {
+    const open = items.length <= AUTO_OPEN || !!q;
+    box.innerHTML = mineGroups(items).map((g) => {
+      const st = ui.open[ui.g + ':' + g.key];
+      return `<details class="grp" data-k="${g.key}"${(st ?? open) ? ' open' : ''}><summary>${g.head}<span class="g-count">${g.items.length}</span></summary><ul class="rows">${g.items.map(mineRow).join('')}</ul></details>`;
+    }).join('');
+  }
+  for (const id of ['btn-anki', 'btn-backup']) $('#' + id).disabled = !all.length;
 }
+$('#mine-q').addEventListener('input', renderMine);
+$('#mine-fav').addEventListener('click', () => { ui.fav = !ui.fav; saveUi(); renderMine(); });
+document.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('.seg-btn'); if (b) { ui.g = b.dataset.g; saveUi(); renderMine(); } });
+$('#mine-results').addEventListener('toggle', (e) => {   // l'évènement ne remonte pas : on l'écoute en phase de capture
+  const d = e.target; if (!d.classList?.contains('grp')) return;
+  ui.open[ui.g + ':' + d.dataset.k] = d.open; saveUi();
+}, true);
 
 function download(name, text, type) {
   const url = URL.createObjectURL(new Blob([text], { type }));

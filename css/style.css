@@ -253,3 +253,25 @@ button, input, textarea { font: inherit; color: inherit; }
 .s-kana { font-family: var(--font-kana); font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
 .s-fr { margin-top: 4px; font-size: .95rem; overflow-wrap: anywhere; }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 40; width: min(440px, calc(100vw - 32px)); padding: 12px 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: .9rem; box-shadow: var(--shadow); }
+
+
+/* Mes kanjis : filtre, regroupement */
+.mine-tools { display: grid; gap: 10px; margin: 14px 0; }
+.mine-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+.seg-btn { border: 0; background: none; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-size: .88rem; cursor: pointer; }
+.seg-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--muted); padding: 7px 14px; border-radius: 999px; font-size: .88rem; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.small { font-size: .85rem; }
+#mine-results { display: grid; gap: 8px; }
+.grp { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.grp > summary { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; list-style: none; min-height: 48px; }
+.grp > summary::-webkit-details-marker { display: none; }
+.grp > summary::after { content: '▸'; margin-left: 4px; color: var(--muted); transition: transform .15s; order: 3; }
+.grp[open] > summary::after { transform: rotate(90deg); }
+.g-glyph { font-family: var(--font-kanji); font-size: 1.6rem; line-height: 1.2; min-width: 2.2rem; }
+.g-glyph small { font-size: .9rem; color: var(--muted); margin-left: 4px; }
+.g-name { font-weight: 600; text-transform: capitalize; }
+.g-count { margin-left: auto; font-size: .85rem; color: var(--muted); background: var(--accent-soft); border-radius: 999px; padding: 2px 10px; }
+.grp > .rows { padding: 0 10px 10px; }

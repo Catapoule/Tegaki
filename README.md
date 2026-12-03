@@ -86,3 +86,7 @@ python3 tests/sync_e2e.py                                    # synchronisation, 
 - **Audio** : bouton haut-parleur sur la fiche (lecture principale on puis kun), sur chaque lecture et sur chaque mot. Utilise la synthèse vocale de l'appareil (Web Speech API) : il faut une voix japonaise installée (Windows : Paramètres > Heure et langue > Langue et région ; iPhone/iPad : Réglages > Accessibilité > Contenu énoncé > Voix > Japonais). Les kana sont lus, pas les kanji, pour éviter une mauvaise lecture.
 - **Mots d'exemple** : jusqu'à 3 mots courants par kanji (`data/words.json`), tirés de JMdict (© EDRDG, CC BY-SA 4.0). Sens en anglais uniquement : la base JMdict utilisée n'a pas de français. Régénérer : `python tools/build_words.py --jamdict <jamdict.db>`.
 - **Phrase d'exemple** : bouton « Phrase d'exemple avec Claude » (clé d'API requise). Résultat japonais, kana, français, conservé sur l'appareil (non synchronisé) et ajouté au champ Exemple de l'export Anki.
+
+## Mes kanjis : filtre et regroupement
+
+Champ de filtre (sens, lecture, kanji, histoire), regroupement par **radical** (214 radicaux Kangxi, `data/radicals.json`, KANJIDIC2), par **nombre de traits**, par **mois** ou liste simple, filtre **★ Favoris**. Les groupes se replient (ouverts d'office tant qu'il y a 24 fiches ou moins) ; le choix est gardé sur l'appareil. C'est un affichage seulement : l'export Anki, la sauvegarde JSON et la synchronisation portent toujours sur toutes les fiches. Régénérer les radicaux : `python tools/build_radicals.py --jamdict <jamdict.db>`.

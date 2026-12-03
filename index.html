@@ -75,7 +75,19 @@
             <input type="file" id="file-import" accept="application/json,.json" hidden>
           </div>
         </div>
-        <ul class="rows" id="mine-results"></ul>
+        <div class="mine-tools">
+          <input class="input" id="mine-q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Filtrer mes kanjis : sens, lecture, histoire" aria-label="Filtrer mes kanjis">
+          <div class="mine-opts">
+            <div class="seg" role="group" aria-label="Regrouper par">
+              <button class="seg-btn" data-g="rad" aria-pressed="true">Radical</button>
+              <button class="seg-btn" data-g="tr" aria-pressed="false">Traits</button>
+              <button class="seg-btn" data-g="rec" aria-pressed="false">Récents</button>
+              <button class="seg-btn" data-g="no" aria-pressed="false">Liste</button>
+            </div>
+            <button class="chip" id="mine-fav" aria-pressed="false">★ Favoris</button>
+          </div>
+        </div>
+        <div id="mine-results"></div>
         <p class="tip">Tes histoires et favoris sont gardés dans ce navigateur. Active la synchronisation (roue dentée) pour les retrouver à l'identique sur tous tes appareils. La sauvegarde JSON reste possible en complément.</p>
       </section>
     </main>

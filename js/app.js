@@ -282,7 +282,8 @@ function download(name, text, type) {
 }
 // Export pour Anki : une ligne par fiche, colonnes dans l'ordre des champs du type de note.
 // Les en-têtes « # » indiquent à Anki le type de note et le paquet : l'import range tout seul.
-const ANKI = { notetype: 'Kanji', deck: 'Japonais::KanjiMnemo', fields: ['Kanji', 'Sens', 'Lectures', 'Exemple', 'Mnémonique'] };
+const ANKI = { notetype: 'Kanji', deck: 'Japonais::KanjiMnemo', fields: ['Kanji', 'Sens', 'Lectures', 'Exemple', 'Mnémonique', 'AudioOn', 'AudioKun'] };
+// AudioOn et AudioKun : lectures en hiragana seulement, lues par la synthèse vocale d'Anki ({{tts ja_JP:AudioOn}})
 $('#btn-anki').addEventListener('click', () => {
   const html = (s) => String(s || '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/\t/g, ' ').replace(/\r?\n/g, '<br>');
   const rows = store.listNotes().filter((n) => byChar.has(n.c)).map((n) => {
@@ -295,7 +296,7 @@ $('#btn-anki').addEventListener('click', () => {
     const mots = (WORDS?.[e.c] || []).slice(0, 2).map(([w, r, g]) => `${html(w)} (${html(r)}) : ${html(g)}`).join('<br>');
     const ph = store.getExample(e.c);
     const exemple = [mots, ph ? [ph.ja, ph.kana, ph.fr].map(html).join('<br>') : ''].filter(Boolean).join('<br><br>');
-    return [html(e.c), html((e.fr?.length ? e.fr : e.en || []).join(', ')), lectures, exemple, html(n.m)].join('\t');
+    return [html(e.c), html((e.fr?.length ? e.fr : e.en || []).join(', ')), lectures, exemple, html(n.m), speech.readingsForAudio(e.on), speech.readingsForAudio(e.kun)].join('\t');
   });
   const head = ['#separator:tab', '#html:true', `#notetype:${ANKI.notetype}`, `#deck:${ANKI.deck}`, '#columns:' + ANKI.fields.join('\t')];
   download('tegaki-anki.txt', head.join('\n') + '\n' + rows.join('\n') + '\n', 'text/tab-separated-values');

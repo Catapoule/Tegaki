@@ -90,3 +90,7 @@ python3 tests/sync_e2e.py                                    # synchronisation, 
 ## Mes kanjis : filtre et regroupement
 
 Champ de filtre (sens, lecture, kanji, histoire), regroupement par **radical** (214 radicaux Kangxi, `data/radicals.json`, KANJIDIC2), par **nombre de traits**, par **mois** ou liste simple, filtre **★ Favoris**. Les groupes se replient (ouverts d'office tant qu'il y a 24 fiches ou moins) ; le choix est gardé sur l'appareil. C'est un affichage seulement : l'export Anki, la sauvegarde JSON et la synchronisation portent toujours sur toutes les fiches. Régénérer les radicaux : `python tools/build_radicals.py --jamdict <jamdict.db>`.
+
+## Anki : son des lectures On et Kun
+
+L'export ajoute deux colonnes, `AudioOn` et `AudioKun` : lectures en hiragana, sans points ni tirets, séparées par « 、 » (formes à tiret comme « -び » écartées). Anki les lit avec sa synthèse vocale (`{{tts ja_JP:AudioOn}}`), il n'y a donc aucun fichier audio à gérer. Il faut créer ces deux champs dans le type de note « Kanji » (noms exacts, majuscules comprises) et une voix japonaise sur l'appareil.

@@ -23,6 +23,17 @@ export const noJapaneseVoice = () => available && total > 0 && jaVoices.length =
 // Lecture KANJIDIC2 -> texte à prononcer : « か.く » -> « かく », « -び » -> « び »
 export const toKana = (reading) => String(reading || '').replace(/[.\-‐()（）\s]/g, '');
 
+// Katakana -> hiragana (« ゴ » -> « ご »)
+export const toHiragana = (s) => String(s || '').replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+
+// Liste de lectures KANJIDIC2 -> texte propre pour la synthèse vocale d'Anki : hiragana, sans points ni tirets,
+// lectures séparées par « 、 » (pause). Les formes à tiret (« -び », suffixes) sont écartées sauf s'il n'y a que cela.
+export function readingsForAudio(list) {
+  const all = list || [];
+  const main = all.filter((r) => !/^[-‐]|[-‐]$/.test(r));
+  return [...new Set((main.length ? main : all).map((r) => toHiragana(toKana(r))).filter(Boolean))].join('、');
+}
+
 // texts : une chaîne ou une liste (lues l'une après l'autre). Retourne { ok } ou { ok: false, reason }.
 export function speak(texts, { rate = 0.85 } = {}) {
   if (!available) return { ok: false, reason: 'unsupported' };
